@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pradeep's Indian Foods Billing</title>
+    <!-- Tailwind CSS CDN for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for printing */
+        @media print {
+            body {
+                background-color: #fff;
+            }
+            .bill-container, .bill-summary, .order-list {
+                box-shadow: none;
+                border: none;
+                margin: 0;
+                padding: 0;
+            }
+            .main-content, .menu-section, .order-section {
+                flex-direction: column;
+            }
+            .print-button, .menu-section, .top-section {
+                display: none;
+            }
+        }
+
+        /* Set font to Inter, a clean modern font */
+        body {
+            font-family: "Inter", sans-serif;
+        }
+
+        /* Hide the scrollbar for aesthetic purposes */
+        body::-webkit-scrollbar {
+            display: none;
+        }
+        body {
+            -ms-overflow-style: none; /* IE and Edge */
+            scrollbar-width: none; /* Firefox */
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-4 sm:p-8">
+    <div class="max-w-7xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+        <!-- Main Application Container -->
+        <div class="p-4 sm:p-8">
+            <div class="top-section">
+                <h1 class="text-3xl sm:text-4xl font-bold text-center text-red-600 mb-6 sm:mb-8">Pradeep's Indian Foods</h1>
+                <p class="text-center text-lg text-gray-600 mb-8">Billing and Order Management</p>
+            </div>
+
+            <!-- Main content area with menu and order sections -->
+            <div class="main-content flex flex-col md:flex-row gap-8">
+                <!-- Menu Section -->
+                <div class="menu-section flex-1 bg-white p-6 rounded-lg shadow-inner">
+                    <h2 class="text-2xl font-semibold mb-4 text-gray-800 border-b-2 border-red-200 pb-2">Menu</h2>
+                    <div id="menu-items" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Menu items will be rendered here by JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Order and Bill Section -->
+                <div class="order-section flex-1 bg-white p-6 rounded-lg shadow-inner">
+                    <h2 class="text-2xl font-semibold mb-4 text-gray-800 border-b-2 border-red-200 pb-2">Current Order</h2>
+                    <ul id="order-list" class="space-y-4">
+                        <!-- Ordered items will be added here by JavaScript -->
+                    </ul>
+                    
+                    <!-- Bill Summary -->
+                    <div class="bill-summary mt-8 pt-4 border-t-2 border-gray-200 space-y-2">
+                        <div class="flex justify-between items-center text-lg">
+                            <span>Subtotal:</span>
+                            <span class="font-semibold text-gray-700">₹<span id="subtotal">0.00</span></span>
+                        </div>
+                        <div class="flex justify-between items-center text-lg">
+                            <span>GST (5%):</span>
+                            <span class="font-semibold text-gray-700">₹<span id="gst">0.00</span></span>
+                        </div>
+                        <div class="flex justify-between items-center text-2xl font-bold text-red-600">
+                            <span>Total:</span>
+                            <span>₹<span id="total">0.00</span></span>
+                        </div>
+                    </div>
+
+                    <!-- Action Button -->
+                    <button id="print-bill" class="print-button mt-6 w-full py-4 bg-green-600 text-white font-bold rounded-lg shadow-md hover:bg-green-700 transition-colors">
+                        Print Bill
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Define the menu items
+            const menu = [
+                { name: ' 2 Samosa', price: 20.00 },
+                { name: 'Masala Dosa', price: 50.00 },
+                { name: '4 Idli Vada Combo', price: 30.00 },
+                { name: 'Veg Biryani', price: 100.00 },
+                { name: 'Paneer Butter Masala', price: 150.00 },
+                { name: 'Garlic Naan', price: 30.00 },
+                { name: 'Filter Coffee', price: 15.00 },
+                { name: 'Lassi', price: 30.00 }
+            ];
+
+            // Get DOM elements
+            const menuItemsContainer = document.getElementById('menu-items');
+            const orderList = document.getElementById('order-list');
+            const subtotalElement = document.getElementById('subtotal');
+            const gstElement = document.getElementById('gst');
+            const totalElement = document.getElementById('total');
+            const printButton = document.getElementById('print-bill');
+
+            let currentOrder = [];
+
+            // Function to render the menu items dynamically
+            const renderMenu = () => {
+                menuItemsContainer.innerHTML = '';
+                menu.forEach(item => {
+                    const menuItemDiv = document.createElement('div');
+                    menuItemDiv.classList.add('bg-gray-50', 'p-4', 'rounded-lg', 'shadow', 'flex', 'justify-between', 'items-center', 'cursor-pointer', 'hover:bg-red-50', 'transition-colors');
+                    menuItemDiv.innerHTML = `
+                        <div>
+                            <span class="font-semibold text-gray-900">${item.name}</span>
+                        </div>
+                        <span class="font-bold text-red-500">₹${item.price.toFixed(2)}</span>
+                    `;
+                    menuItemDiv.addEventListener('click', () => addItemToOrder(item));
+                    menuItemsContainer.appendChild(menuItemDiv);
+                });
+            };
+
+            // Function to add an item to the order list
+            const addItemToOrder = (item) => {
+                const existingItem = currentOrder.find(orderItem => orderItem.name === item.name);
+                if (existingItem) {
+                    existingItem.quantity += 1;
+                    existingItem.total = existingItem.quantity * existingItem.price;
+                } else {
+                    currentOrder.push({ ...item, quantity: 1, total: item.price });
+                }
+                renderOrder();
+            };
+
+            // Function to render the current order and update the bill summary
+            const renderOrder = () => {
+                orderList.innerHTML = '';
+                let subtotal = 0;
+
+                currentOrder.forEach(item => {
+                    subtotal += item.total;
+                    const orderItemLi = document.createElement('li');
+                    orderItemLi.classList.add('flex', 'justify-between', 'items-center', 'text-gray-800', 'bg-red-50', 'p-3', 'rounded-md', 'shadow-sm');
+                    orderItemLi.innerHTML = `
+                        <span class="font-medium">${item.name}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm">x${item.quantity}</span>
+                            <span class="font-semibold text-red-600">₹${item.total.toFixed(2)}</span>
+                        </div>
+                    `;
+                    orderList.appendChild(orderItemLi);
+                });
+
+                const gst = subtotal * 0.05; // 5% GST
+                const total = subtotal + gst;
+
+                subtotalElement.textContent = subtotal.toFixed(2);
+                gstElement.textContent = gst.toFixed(2);
+                totalElement.textContent = total.toFixed(2);
+            };
+
+            // Function to print the bill
+            const printBill = () => {
+                window.print();
+            };
+
+            // Initial rendering of the menu
+            renderMenu();
+            // Attach event listener to the print button
+            printButton.addEventListener('click', printBill);
+        });
+    </script>
+</body>
+</html>
